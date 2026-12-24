@@ -1,0 +1,233 @@
+/* 仿 cubk.cn/articles 的紧凑文章列表：左日期、右标题/摘要/标签，行间细线分隔。 */
+
+.articles {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 32px 56px;
+  color: var(--ifm-font-color-base);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0 0 14px;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ifm-heading-color, var(--ifm-font-color-base));
+}
+
+.count {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+}
+
+.post {
+  position: relative;
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  column-gap: 28px;
+  padding: 26px 0;
+  color: var(--ifm-font-color-base);
+  cursor: pointer;
+}
+
+.post + .post {
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.date {
+  font-size: 15px;
+  line-height: 30px;
+  color: var(--ifm-color-emphasis-600);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.body {
+  min-width: 0;
+}
+
+.postTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.postTitleLink {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.postTitleLink:hover {
+  color: var(--ifm-color-primary);
+  text-decoration: none;
+}
+
+/* 把标题链接的可点击范围铺满整条文章行（含日期、摘要区域），标签和「阅读全文」保持独立可点。 */
+.postTitleLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.post:hover .postTitle {
+  color: var(--ifm-color-primary);
+}
+
+.postTitleLink:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.summary {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ifm-color-emphasis-600);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 不带标题的随笔：正文摘要直接顶到第一行，样式接近 cubk.cn 的 post--short。 */
+.postShort .excerpt {
+  margin: 0;
+  font-size: 15px;
+  line-height: 30px;
+  color: var(--ifm-font-color-base);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* description 为空时直接渲染正文：把多个段落变成行内文本，
+   这样三行截断时省略号能正常出现在最后一行末尾。 */
+.postShort .excerpt :global(p) {
+  display: inline;
+  margin: 0;
+}
+
+.postShort .excerpt :global(p + p)::before {
+  content: ' ';
+}
+
+.postShort .more {
+  position: static;
+}
+
+.postShort:hover .more {
+  text-decoration: underline;
+}
+
+/* 让「查看」链接的点击范围铺满整条随笔行。 */
+.postShort .more::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.tag {
+  position: relative;
+  z-index: 2;
+  color: var(--ifm-color-primary);
+  text-decoration: none;
+}
+
+.tag:hover {
+  color: var(--ifm-color-primary);
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.more {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ifm-color-primary);
+  text-decoration: none;
+}
+
+.more:hover {
+  color: var(--ifm-color-primary);
+  text-decoration: underline;
+}
+
+.chevron {
+  font-size: 20px;
+  line-height: 1;
+  margin-left: 2px;
+}
+
+.empty {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--ifm-color-emphasis-600);
+}
+
+@media (max-width: 599px) {
+  .articles {
+    padding: 24px 16px 40px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .post {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+    padding: 18px 0;
+  }
+
+  .date {
+    font-size: 13px;
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .postTitle {
+    font-size: 17px;
+    line-height: 26px;
+  }
+
+  .summary {
+    line-height: 1.6;
+  }
+}

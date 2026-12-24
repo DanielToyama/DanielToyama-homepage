@@ -7,6 +7,31 @@ const isProd = process.env.NODE_ENV === 'production';
 const cloudflareToken = process.env.CLOUDFLARE_TOKEN;
 import { themes as prismThemes } from 'prism-react-renderer';
 
+// 短随笔（frontmatter 里 short: true 或 title 留空）没有标题，但侧边栏「最近有什么呢」
+// 需要一个显示文案。这里在构建时统一补成「随笔 · MM-DD」，避免落到文件名或正文原文；
+// 想自定义的短随笔自己写 sidebar_label 即可（原生字段，会优先于这里的默认值）。
+function withShortPostSidebarLabel({ blogPosts }) {
+  return blogPosts.map((post) => {
+    const { metadata } = post;
+    const isShort =
+      metadata.frontMatter.short === true || metadata.frontMatter.title === '';
+    if (!isShort || metadata.frontMatter.sidebar_label) {
+      return post;
+    }
+    const mmdd = metadata.date.toISOString().slice(5, 10);
+    return {
+      ...post,
+      metadata: {
+        ...metadata,
+        frontMatter: {
+          ...metadata.frontMatter,
+          sidebar_label: `随笔 · ${mmdd}`,
+        },
+      },
+    };
+  });
+}
+
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: 'Daniel兔兔の小家',
@@ -61,6 +86,10 @@ const config = {
             '兔兔的博客，记录音游打歌、QQ 机器人与群服开发、网页小工具折腾和日常随笔。从maimai、Orzmic 到 OneBot ',
           blogSidebarTitle: '最近有什么呢',
           blogSidebarCount: 10,
+          // 列表页像归档一样一次性展示全部文章（和 cubk.cn/articles 一致），不再分页。
+          postsPerPage: 'ALL',
+          // 给无标题短随笔生成侧边栏文案（见文件顶部 withShortPostSidebarLabel）。
+          processBlogPosts: withShortPostSidebarLabel,
           showReadingTime: true,
 
         },
