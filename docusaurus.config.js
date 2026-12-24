@@ -7,26 +7,66 @@ const isProd = process.env.NODE_ENV === 'production';
 const cloudflareToken = process.env.CLOUDFLARE_TOKEN;
 import { themes as prismThemes } from 'prism-react-renderer';
 
-// 短随笔（frontmatter 里 short: true 或 title 留空）没有标题，但侧边栏「最近有什么呢」
-// 需要一个显示文案。这里在构建时统一补成「随笔 · MM-DD」，避免落到文件名或正文原文；
-// 想自定义的短随笔自己写 sidebar_label 即可（原生字段，会优先于这里的默认值）。
-function withShortPostSidebarLabel({ blogPosts }) {
+// 从 Markdown 正文里抽一段纯文本摘要给列表用：
+// 图片统一转成「[图片]」占位符，列表里永远不会出现真实图片。
+function createListExcerpt(markdown) {
+  return markdown
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/~~~[\s\S]*?~~~/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '[图片]')
+    .replace(/!\[[^\]]*\]\[[^\]]*\]/g, '[图片]')
+    .replace(/<img\b[^>]*>/gi, '[图片]')
+    .replace(/<[^>]+>/g, '')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
+    .replace(/(\*\*|__)(.*?)\1/g, '$2')
+    .replace(/~~(.*?)~~/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+\.\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// 构建时统一处理博客列表需要的数据：
+// 1. 没写 frontmatter description（或显式留空）的文章，从正文生成纯文本摘要，图片转成「[图片]」；
+// 2. 短随笔（short: true 或 title 留空）没有标题，侧边栏「最近有什么呢」默认显示「随笔 · MM-DD」，
+//    想自定义就自己写 sidebar_label（原生字段，优先于这里的默认值）。
+function processBlogPosts({ blogPosts }) {
   return blogPosts.map((post) => {
-    const { metadata } = post;
+    const { metadata, content } = post;
     const isShort =
       metadata.frontMatter.short === true || metadata.frontMatter.title === '';
-    if (!isShort || metadata.frontMatter.sidebar_label) {
+    const customDescription = metadata.frontMatter.description;
+    const hasCustomDescription =
+      typeof customDescription === 'string' && customDescription.trim() !== '';
+    const description = hasCustomDescription
+      ? metadata.description
+      : createListExcerpt(content) || metadata.description;
+
+    let frontMatter = metadata.frontMatter;
+    if (isShort && !frontMatter.sidebar_label) {
+      const mmdd = metadata.date.toISOString().slice(5, 10);
+      frontMatter = {
+        ...frontMatter,
+        sidebar_label: `随笔 · ${mmdd}`,
+      };
+    }
+
+    if (
+      description === metadata.description &&
+      frontMatter === metadata.frontMatter
+    ) {
       return post;
     }
-    const mmdd = metadata.date.toISOString().slice(5, 10);
     return {
       ...post,
       metadata: {
         ...metadata,
-        frontMatter: {
-          ...metadata.frontMatter,
-          sidebar_label: `随笔 · ${mmdd}`,
-        },
+        description,
+        frontMatter,
       },
     };
   });
@@ -88,8 +128,8 @@ const config = {
           blogSidebarCount: 10,
           // 列表页像归档一样一次性展示全部文章（和 cubk.cn/articles 一致），不再分页。
           postsPerPage: 'ALL',
-          // 给无标题短随笔生成侧边栏文案（见文件顶部 withShortPostSidebarLabel）。
-          processBlogPosts: withShortPostSidebarLabel,
+          // 列表摘要兜底、图片转 [图片]、短随笔侧边栏文案（见文件顶部 processBlogPosts）。
+          processBlogPosts,
           showReadingTime: true,
 
         },

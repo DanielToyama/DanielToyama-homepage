@@ -5,10 +5,10 @@ import clsx from 'clsx';
  * swizzle 自 @docusaurus/theme-classic 的 BlogListPage，跟到 3.10.2。
  * 相对原版只改了列表内容的渲染方式：不再用 BlogLayout + BlogPostItems 把每篇正文都塞进列表，
  * 而是仿 cubk.cn/articles 渲染成「左日期 / 右标题、摘要、标签」的紧凑条目。
- * 列表数据直接取 items[].content.metadata；只有短随笔没写 description 时才渲染 MDX 正文兜底。
+ * 列表数据直接取 items[].content.metadata；摘要由 docusaurus.config.js 的 processBlogPosts
+ * 预先算好，图片已转成「[图片]」文本，列表里不会渲染任何真实图片。
  * 升级 Docusaurus 时记得拿新版本的原文件对一遍 import 和 props 结构。
  */
-import {BlogPostProvider} from '@docusaurus/plugin-content-blog/client';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import {
   PageMetadata,
@@ -43,12 +43,20 @@ function formatDate(date) {
   return new Date(date).toISOString().slice(0, 10);
 }
 
+// 列表里不允许出现真实图片：如果描述里混进了 Markdown/HTML 图片，也统一变成「[图片]」。
+function formatListText(text) {
+  return String(text ?? '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '[图片]')
+    .replace(/!\[[^\]]*\]\[[^\]]*\]/g, '[图片]')
+    .replace(/<img\b[^>]*>/gi, '[图片]');
+}
+
 // 不带标题的随笔：frontmatter 写 short: true（或者把 title 显式留空）。
 function isShortPost(post) {
   return post.frontMatter.short === true || post.frontMatter.title === '';
 }
 
-function BlogShortRow({post, content: BlogPostContent}) {
+function BlogShortRow({post}) {
   const hasSummary = Boolean(post.description);
   const hasTags = post.tags.length > 0;
 
@@ -59,14 +67,8 @@ function BlogShortRow({post, content: BlogPostContent}) {
       </time>
 
       <div className={styles.body}>
-        {hasSummary ? (
-          <p className={styles.excerpt}>{post.description}</p>
-        ) : (
-          <div className={styles.excerpt}>
-            <BlogPostProvider content={BlogPostContent}>
-              <BlogPostContent />
-            </BlogPostProvider>
-          </div>
+        {hasSummary && (
+          <p className={styles.excerpt}>{formatListText(post.description)}</p>
         )}
 
         {hasTags && (
@@ -115,7 +117,9 @@ function BlogPostRow({post}) {
           </Link>
         </h2>
 
-        {hasSummary && <p className={styles.summary}>{post.description}</p>}
+        {hasSummary && (
+          <p className={styles.summary}>{formatListText(post.description)}</p>
+        )}
 
         {hasTags && (
           <div className={styles.meta}>
@@ -162,11 +166,7 @@ function BlogListPageContent({metadata, items}) {
             {items.map(({content: BlogPostContent}) => {
               const post = BlogPostContent.metadata;
               return isShortPost(post) ? (
-                <BlogShortRow
-                  key={post.permalink}
-                  post={post}
-                  content={BlogPostContent}
-                />
+                <BlogShortRow key={post.permalink} post={post} />
               ) : (
                 <BlogPostRow key={post.permalink} post={post} />
               );

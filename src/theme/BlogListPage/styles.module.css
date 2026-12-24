@@ -117,17 +117,6 @@
   overflow: hidden;
 }
 
-/* description 为空时直接渲染正文：把多个段落变成行内文本，
-   这样三行截断时省略号能正常出现在最后一行末尾。 */
-.postShort .excerpt :global(p) {
-  display: inline;
-  margin: 0;
-}
-
-.postShort .excerpt :global(p + p)::before {
-  content: ' ';
-}
-
 .postShort .more {
   position: static;
 }
